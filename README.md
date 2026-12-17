@@ -217,7 +217,9 @@ where the answer pointed at the public-domain spec and reference patcher; it is
 implemented here as of 1.1.0. RomPatcher.js itself still supports neither BSP
 nor SPATCH.
 
-`legacypatch formats --json` lists the same information programmatically.
+`legacypatch formats --json` lists the same information programmatically, and
+`legacypatch info --json` with no inputs returns it as part of the capability
+report, so a host can ask what this build supports without naming a file.
 
 ## Using it as an OpenROM plugin
 

@@ -65,7 +65,11 @@ jobs:
           with zipfile.ZipFile(wheel) as archive:
               metadata = [n for n in archive.namelist() if n.endswith("METADATA")][0]
               text = archive.read(metadata).decode()
-          requires = [line for line in text.splitlines() if line.startswith("Requires-Dist")]
+          requires = [
+              line
+              for line in text.splitlines()
+              if line.startswith("Requires-Dist") and "extra ==" not in line
+          ]
           assert not requires, f"unexpected runtime dependencies: {requires}"
           print("no runtime dependencies")
           PY

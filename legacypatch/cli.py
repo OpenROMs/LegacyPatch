@@ -240,7 +240,7 @@ def cmd_game_genie(args: argparse.Namespace) -> int:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
-    if not args.rom and not args.patch:
+    if not args.rom and not args.patch and not args.json:
         raise LegacyPatchError("info needs --rom and/or --patch")
     report: dict = {"tool": "legacypatch", "version": __version__, "command": "info"}
     if args.rom:

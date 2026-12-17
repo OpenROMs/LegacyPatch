@@ -133,6 +133,14 @@ def test_info_requires_something(capsys):
     assert "needs --rom" in capsys.readouterr().err
 
 
+def test_info_json_without_inputs_lists_the_formats(capsys):
+    assert main(["info", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    names = {row["name"] for row in report["formats"]["supported"]}
+    assert "BSP" in names
+    assert "rom" not in report and "patch" not in report
+
+
 def test_formats_json(capsys):
     assert main(["formats", "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
