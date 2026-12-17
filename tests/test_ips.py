@@ -79,3 +79,21 @@ def test_inspect_does_not_need_a_rom():
     summary = IPS().inspect(build_ips([(0x30, ("rle", 4, 0xFF))]))
     assert summary.records == 1
     assert summary.max_offset == 0x34
+
+
+def test_spatch_extra_data_is_just_records_past_the_source_end():
+    """StealthPatch ("SPATCH") keeps a larger target inside a plain IPS file.
+
+    Its own UI offers to place the extra data *within* the patch, and the file
+    it writes is an ordinary IPS patch, so the extra data can only be records
+    at offsets past the source length. Applying one has to extend the image and
+    zero-fill the gap.
+    """
+    source = rom(0x40)
+    patch = build_ips([(0x30, b"\xAA\xBB"), (0x80, b"\xCC" * 8)])
+    patched, summary = IPS().apply(source, patch)
+    assert patched[0x30:0x32] == b"\xAA\xBB"
+    assert patched[0x32:0x40] == source[0x32:0x40]
+    assert patched[0x40:0x80] == b"\0" * (0x80 - 0x40)
+    assert patched[0x80:] == b"\xCC" * 8
+    assert summary.max_offset == 0x88
