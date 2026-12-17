@@ -17,7 +17,7 @@ from .errors import (
 from .formats import FORMATS, UNSUPPORTED, detect
 from .rom import Rom, detect_system
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "CodeFormatError",

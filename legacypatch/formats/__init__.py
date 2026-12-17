@@ -1,10 +1,11 @@
 """The patch-format registry and magic-number detection.
 
 Detection never trusts the filename alone: a patch is identified by its magic
-bytes. The extension is used for two things only — distinguishing ``.ebp`` from
-a plain IPS patch (they share the ``PATCH`` magic, and only the extension says
-EarthBound preparation is wanted), and choosing between the two APS flavours
-when the magic is ambiguous.
+bytes. The extension decides only where the bytes cannot: it separates ``.ebp``
+from a plain IPS patch (they share the ``PATCH`` magic, and only the extension
+says EarthBound preparation is wanted), picks between the two APS flavours when
+the magic is ambiguous, and identifies BSP, which has no magic number at all —
+its whole file is bytecode that starts executing at address 0.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from ..errors import UnsupportedFormat
 from .aps import APS
 from .base import Format, PatchSummary
 from .bps import BPS, UPS
+from .bsp import BSP
 from .dps import DPS
 from .ebp import EBP
 from .ips import IPS, IPS32
@@ -23,7 +25,9 @@ from .ppf import PPF
 #: Formats that can apply a patch to a ROM. Order matters: the more specific
 #: magic numbers come first (IPS32 before IPS, N64 APS before the GBA magic it
 #: shares a prefix with).
-FORMATS: tuple[Format, ...] = (IPS32(), EBP(), IPS(), BPS(), UPS(), APS(), PPF(), DPS())
+FORMATS: tuple[Format, ...] = (
+    IPS32(), EBP(), IPS(), BPS(), UPS(), APS(), PPF(), DPS(), BSP()
+)
 
 BY_NAME: dict[str, Format] = {fmt.name.lower(): fmt for fmt in FORMATS}
 
@@ -32,17 +36,12 @@ BY_NAME: dict[str, Format] = {fmt.name.lower(): fmt for fmt in FORMATS}
 #: at, because a guessed patch silently corrupts a ROM.
 UNSUPPORTED: dict[str, str] = {
     "spatch": (
-        "SPATCH has no public specification: no format description, reference "
-        "implementation or sample file could be found. The closest documented "
-        "extended-IPS container is IPS32, which this tool supports; rename an "
-        "IPS32 patch to .ips32 (or keep the magic) and it will apply."
-    ),
-    "bsp": (
-        "BSP is the patch container used by the Pokemon Prism project. The "
-        "project shipped a closed patcher and never published the bytecode "
-        "layout, so it cannot be implemented from a verified specification. "
-        "If the file is really a BPS (Beat) patch renamed to .bsp, it is "
-        "detected by its BPS1 magic and applies normally."
+        "SPATCH is a tool, not a container: StealthPatch writes ordinary IPS "
+        "files (magic PATCH) and stores the extra data for a larger target as "
+        "normal IPS records past the source length, which this tool already "
+        "applies. A file without the PATCH magic is therefore not a SPATCH "
+        "patch. Only the tool's separate extra-data file has no documented "
+        "layout, and that file is not a patch on its own."
     ),
     "fst": (
         "FST (Forest Patcher) has no public specification; the name is also "
@@ -89,6 +88,9 @@ def detect(patch: bytes, filename: str | None = None) -> Format:
             continue  # only reachable through its extension
         if fmt.matches(patch):
             return fmt
+
+    if extension == "bsp":
+        return BY_NAME["bsp"]
 
     if extension in UNSUPPORTED:
         raise UnsupportedFormat(f".{extension}: {UNSUPPORTED[extension]}")

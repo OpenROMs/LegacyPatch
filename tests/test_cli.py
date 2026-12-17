@@ -66,7 +66,7 @@ def test_apply_unsupported_format_explains_itself(tmp_path, capsys):
     assert main(["apply", rom_path, patch_path]) == 1
     message = capsys.readouterr().err
     assert "SPATCH" in message
-    assert "IPS32" in message
+    assert "IPS" in message
 
 
 def test_apply_unsupported_format_json(tmp_path, capsys):
@@ -133,15 +133,25 @@ def test_info_requires_something(capsys):
     assert "needs --rom" in capsys.readouterr().err
 
 
+def test_info_json_without_inputs_lists_the_formats(capsys):
+    assert main(["info", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    names = {row["name"] for row in report["formats"]["supported"]}
+    assert "BSP" in names
+    assert "rom" not in report and "patch" not in report
+
+
 def test_formats_json(capsys):
     assert main(["formats", "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     extensions = {row["extension"] for row in report["unsupported"]}
-    assert {".spatch", ".bsp", ".fst", ".xpc", ".nmp"} <= extensions
+    assert {".spatch", ".fst", ".xpc", ".nmp"} <= extensions
+    names = {row["name"] for row in report["supported"]}
+    assert "BSP" in names
 
 
 def test_version_flag(capsys):
     with pytest.raises(SystemExit) as exit_info:
         main(["--version"])
     assert exit_info.value.code == 0
-    assert "legacypatch 1.0.0" in capsys.readouterr().out
+    assert "legacypatch 1.1.0" in capsys.readouterr().out

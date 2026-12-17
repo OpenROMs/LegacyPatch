@@ -91,9 +91,14 @@ def cmd_apply(args: argparse.Namespace) -> int:
         "dry_run": bool(args.dry_run),
     }
 
+    messages: list[str] = []
+    options: dict = {}
+    if fmt.name == "BSP":
+        options = {"menus": list(args.menu or []), "printer": messages.append}
+
     try:
         patched, summary = fmt.apply(
-            rom_bytes, patch_bytes, ignore_checksum=args.ignore_checksum
+            rom_bytes, patch_bytes, ignore_checksum=args.ignore_checksum, **options
         )
     except LegacyPatchError as exc:
         if not args.json:
@@ -105,6 +110,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
 
     report["ok"] = True
     report["patch"] = {"path": patch_path, **summary.to_dict()}
+    if messages:
+        report["messages"] = messages
     report["result"] = Rom.from_bytes(patched).digests()
     if not args.dry_run:
         _write(output, patched)
@@ -118,6 +125,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
     print(f"result   {_human_size(len(patched))}")
     for note in summary.notes:
         print(f"note     {note}")
+    for text in messages:
+        print(f"message  {text}")
     if args.dry_run:
         print("dry run  nothing written")
     else:
@@ -231,7 +240,7 @@ def cmd_game_genie(args: argparse.Namespace) -> int:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
-    if not args.rom and not args.patch:
+    if not args.rom and not args.patch and not args.json:
         raise LegacyPatchError("info needs --rom and/or --patch")
     report: dict = {"tool": "legacypatch", "version": __version__, "command": "info"}
     if args.rom:
@@ -311,6 +320,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--ignore-checksum",
         action="store_true",
         help="apply even when the patch says the ROM is a different dump",
+    )
+    apply_parser.add_argument(
+        "--menu",
+        action="append",
+        type=int,
+        metavar="N",
+        help="answer for each BSP menu, in order (BSP patches only)",
     )
     apply_parser.add_argument("--dry-run", action="store_true", help="validate and report, write nothing")
     apply_parser.add_argument("--json", action="store_true", help="machine-readable report")
